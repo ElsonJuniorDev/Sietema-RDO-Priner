@@ -11,7 +11,7 @@ export function CaixaResponsavel({ usuario, rdos, onAbrir }: CaixaResponsavelPro
   const visiveis = filtrarCaixaN3(rdos, usuario);
 
   return (
-    <section>
+    <section className="panel">
       <h1>Caixa de entrada do Responsavel</h1>
       {visiveis.length === 0 ? (
         <p data-testid="caixa-n3-vazia">Nenhum RDO aguardando sua revisao.</p>

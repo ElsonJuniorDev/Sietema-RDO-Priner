@@ -4,11 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "start": "node src/index.js",
-    "test": "node --test src/*.test.js"
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "test": "node --test src/*.test.js",
+    "bootstrap:admin": "node --env-file-if-exists=.env src/bootstrapAdmin.js",
+    "reset:admin-password": "node --env-file-if-exists=.env src/resetAdminPassword.js"
   },
   "dependencies": {
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.14"

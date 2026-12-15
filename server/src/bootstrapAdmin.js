@@ -1,0 +1,7 @@
+import { emitKeypressEvents } from "node:readline";
+import { stdin, stdout } from "node:process";
+import { createDatabasePool } from "./database.js";
+import { createBootstrapAdmin } from "./authRoutes.js";
+function hiddenPrompt(label){return new Promise((resolve,reject)=>{if(!stdin.isTTY||!stdin.setRawMode){reject(new Error("Execute este comando em um terminal interativo para informar a senha com segurança."));return;}stdout.write(label);emitKeypressEvents(stdin);stdin.setRawMode(true);stdin.resume();let value="";const onKey=(char,key)=>{if(key?.ctrl&&key.name==="c"){stdin.setRawMode(false);stdin.off("keypress",onKey);stdout.write("\n");reject(new Error("Operação cancelada."));return;}if(key?.name==="return"){stdin.setRawMode(false);stdin.off("keypress",onKey);stdout.write("\n");resolve(value);return;}if(key?.name==="backspace"){if(value.length){value=value.slice(0,-1);stdout.write("\b \b");}return;}if(char&&!key?.ctrl){value+=char;stdout.write("*");}};stdin.on("keypress",onKey);});}
+const pool=createDatabasePool();
+try{const nome=process.argv[2]??"";const email=process.argv[3]??"";if(!nome||!email)throw new Error("Uso: npm run bootstrap:admin -- \"Nome\" email@dominio.com");const password=await hiddenPrompt("Senha do administrador (mínimo 12 caracteres): ");await createBootstrapAdmin(pool,nome,email,password);console.log("Administrador criado.");}catch(e){console.error(e.message);process.exitCode=1;}finally{await pool.end();}

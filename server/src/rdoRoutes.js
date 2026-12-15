@@ -1,111 +1,21 @@
 import { Router } from "express";
 import { HttpError } from "./httpErrors.js";
-import {
-  assertAlteracaoTipo,
-  assertEmissao,
-  assertNaoArquivado,
-  assertRevisao,
-} from "./rdoValidacoes.js";
-
-function exigirRdo(store, id) {
-  const rdo = store.get(id);
-  if (!rdo) throw new HttpError(404, "RDO_NAO_ENCONTRADO", "RDO nao encontrado.");
-  return rdo;
-}
-
-export function createRdoRouter(store) {
-  const router = Router();
-
-  router.post("/:id/emitir", (req, res, next) => {
-    try {
-      const rdo = exigirRdo(store, req.params.id);
-      assertNaoArquivado(rdo);
-      assertEmissao(rdo);
-      const agora = new Date();
-      if (!rdo.numero) {
-        rdo.numero = store.proximoNumero(agora.getFullYear());
-        rdo.emitidoEm = agora.toISOString();
-      }
-      rdo.status = "AGUARDANDO_RESPONSAVEL";
-      rdo.atualizadoEm = agora.toISOString();
-      res.json(store.save(rdo));
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.patch("/:id", (req, res, next) => {
-    try {
-      const rdo = exigirRdo(store, req.params.id);
-      assertNaoArquivado(rdo);
-      if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "tipo")) {
-        assertAlteracaoTipo(rdo, req.body.tipo);
-        rdo.tipo = req.body.tipo;
-      }
-      if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "observacaoPriner")) {
-        rdo.observacaoPriner = req.body.observacaoPriner;
-      }
-      rdo.atualizadoEm = new Date().toISOString();
-      res.json(store.save(rdo));
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.post("/:id/revisar", (req, res, next) => {
-    try {
-      const rdo = exigirRdo(store, req.params.id);
-      assertNaoArquivado(rdo);
-      assertRevisao(rdo, req.usuario);
-      const decisao = req.body?.decisao;
-      if (decisao !== "APROVADO" && decisao !== "DEVOLVIDO") {
-        throw new HttpError(422, "DECISAO_INVALIDA", "Informe decisao APROVADO ou DEVOLVIDO.");
-      }
-      if (decisao === "DEVOLVIDO") {
-        const observacao = (req.body?.observacao ?? "").trim();
-        if (!observacao) {
-          throw new HttpError(422, "OBSERVACAO_OBRIGATORIA", "Observacao e obrigatoria na devolucao.");
-        }
-        rdo.status = "DEVOLVIDO";
-        rdo.ultimaDevolucao = observacao;
-      } else {
-        rdo.status = "LIBERADO";
-        rdo.liberadoEm = new Date().toISOString();
-        rdo.liberadoPorUsuarioId = req.usuario.id;
-      }
-      rdo.atualizadoEm = new Date().toISOString();
-      res.json(store.save(rdo));
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.patch("/:id/planejamento", (req, res, next) => {
-    try {
-      const rdo = exigirRdo(store, req.params.id);
-      assertNaoArquivado(rdo);
-      rdo.planejamento = { ...(rdo.planejamento ?? {}), ...(req.body ?? {}) };
-      rdo.atualizadoEm = new Date().toISOString();
-      res.json(store.save(rdo));
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.post("/:id/arquivar", (req, res, next) => {
-    try {
-      const rdo = exigirRdo(store, req.params.id);
-      assertNaoArquivado(rdo);
-      if (rdo.status !== "LIBERADO") {
-        throw new HttpError(422, "ARQUIVAR_INVALIDO", "Somente RDO LIBERADO pode ser arquivado.");
-      }
-      rdo.status = "ARQUIVADO";
-      rdo.atualizadoEm = new Date().toISOString();
-      res.json(store.save(rdo));
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  return router;
+import { assertAlteracaoTipo, assertEmissao, assertNaoArquivado, assertRevisao } from "./rdoValidacoes.js";
+const TIPOS = new Set(["ISOLAMENTO_TORRES","ISOLAMENTO_TUBULACOES","PINTURA_TORRES","PINTURA_TUBULACOES"]);
+function rota(fn){return async(req,res,next)=>{try{await fn(req,res);}catch(e){next(e);}};}
+async function exigir(store,id){const rdo=await store.get(id);if(!rdo)throw new HttpError(404,"RDO_NAO_ENCONTRADO","RDO nao encontrado.");return rdo;}
+function podeAcessar(rdo,user){ if(user.perfil==="ADMINISTRADOR") return true; if(user.perfil==="EMITENTE") return rdo.emitidoPorUsuarioId===user.id; if(user.perfil==="RESPONSAVEL") return rdo.responsavelLiderId===user.funcionarioId; return ["LIBERADO","ARQUIVADO"].includes(rdo.status); }
+function exigirAcesso(rdo,user){if(!podeAcessar(rdo,user))throw new HttpError(404,"RDO_NAO_ENCONTRADO","RDO nao encontrado.");}
+export function createRdoRouter(store,pool){
+ const router=Router();
+ router.get("/responsaveis",rota(async(_req,res)=>{const q=await pool.query("SELECT f.id,f.nome FROM funcionarios f JOIN usuarios u ON u.funcionario_id=f.id AND u.perfil='RESPONSAVEL' AND u.ativo=TRUE WHERE f.ativo=TRUE ORDER BY f.nome");res.json({responsaveis:q.rows});}));
+ router.get("/",rota(async(req,res)=>res.json({rdos:await store.list(req.usuario)})));
+ router.post("/",rota(async(req,res)=>{if(!["EMITENTE","ADMINISTRADOR"].includes(req.usuario.perfil))throw new HttpError(403,"PERMISSAO_NEGADA","Perfil sem permissão para criar RDO."); const {tipo,responsavelLiderId}=req.body??{};if(!TIPOS.has(tipo)||typeof responsavelLiderId!=="string")throw new HttpError(422,"DADOS_INVALIDOS","Informe tipo e responsável.");const r=await store.createDraft({tipo,responsavelLiderId,userId:req.usuario.id});res.status(201).json(r);}));
+ router.get("/:id",rota(async(req,res)=>{const r=await exigir(store,req.params.id);exigirAcesso(r,req.usuario);res.json(r);}));
+ router.post("/:id/emitir",rota(async(req,res)=>{const r=await exigir(store,req.params.id);exigirAcesso(r,req.usuario);if(req.usuario.perfil!=="EMITENTE"&&req.usuario.perfil!=="ADMINISTRADOR")throw new HttpError(403,"PERMISSAO_NEGADA","Sem permissão.");assertNaoArquivado(r);assertEmissao(r);const now=new Date();return res.json(await store.emitir(r.id,now,req.usuario.id));}));
+ router.patch("/:id",rota(async(req,res)=>{const r=await exigir(store,req.params.id);exigirAcesso(r,req.usuario);if(req.usuario.perfil!=="EMITENTE"&&req.usuario.perfil!=="ADMINISTRADOR")throw new HttpError(403,"PERMISSAO_NEGADA","Sem permissão.");assertNaoArquivado(r);if("tipo"in(req.body??{})){assertAlteracaoTipo(r,req.body.tipo);r.tipo=req.body.tipo;}if("observacaoPriner"in(req.body??{}))r.observacaoPriner=req.body.observacaoPriner;r.atualizadoEm=new Date().toISOString();res.json(await store.save(r,{actorUserId:req.usuario.id,historyEvent:"ATUALIZADO"}));}));
+ router.post("/:id/revisar",rota(async(req,res)=>{const r=await exigir(store,req.params.id);exigirAcesso(r,req.usuario);assertNaoArquivado(r);assertRevisao(r,req.usuario);const decisao=req.body?.decisao;if(!["APROVADO","DEVOLVIDO"].includes(decisao))throw new HttpError(422,"DECISAO_INVALIDA","Decisão inválida.");const observacao=decisao==="DEVOLVIDO"?(req.body?.observacao??"").trim():null;if(decisao==="DEVOLVIDO"&&!observacao)throw new HttpError(422,"OBSERVACAO_OBRIGATORIA","Observação obrigatória.");Object.assign(r,decisao==="DEVOLVIDO"?{status:"DEVOLVIDO",ultimaDevolucao:observacao,liberadoEm:null,liberadoPorUsuarioId:null}:{status:"LIBERADO",liberadoEm:new Date().toISOString(),liberadoPorUsuarioId:req.usuario.id});r.atualizadoEm=new Date().toISOString();res.json(await store.save(r,{actorUserId:req.usuario.id,historyEvent:decisao==="APROVADO"?"APROVADO_RESPONSAVEL":"DEVOLVIDO_RESPONSAVEL",review:{decisao,observacao}}));}));
+ router.patch("/:id/planejamento",rota(async(req,res)=>{if(req.usuario.perfil!=="PLANEJAMENTO"&&req.usuario.perfil!=="ADMINISTRADOR")throw new HttpError(403,"PERMISSAO_NEGADA","Sem permissão.");const r=await exigir(store,req.params.id);exigirAcesso(r,req.usuario);assertNaoArquivado(r);r.planejamento={...(r.planejamento??{}),...(req.body??{})};r.atualizadoEm=new Date().toISOString();const events=[];if("lancadoAvanco"in(req.body??{}))events.push(req.body.lancadoAvanco?"LANCADO_AVANCO":"DESMARCADO_AVANCO");if("lancadoDht"in(req.body??{}))events.push(req.body.lancadoDht?"LANCADO_DHT":"DESMARCADO_DHT");res.json(await store.save(r,{actorUserId:req.usuario.id,historyEvents:events.length?events:["ATUALIZADO"]}));}));
+ router.post("/:id/arquivar",rota(async(req,res)=>{if(req.usuario.perfil!=="PLANEJAMENTO"&&req.usuario.perfil!=="ADMINISTRADOR")throw new HttpError(403,"PERMISSAO_NEGADA","Sem permissão.");const r=await exigir(store,req.params.id);exigirAcesso(r,req.usuario);assertNaoArquivado(r);if(r.status!=="LIBERADO")throw new HttpError(422,"ARQUIVAR_INVALIDO","Somente RDO LIBERADO pode ser arquivado.");r.status="ARQUIVADO";res.json(await store.save(r,{actorUserId:req.usuario.id,historyEvent:"ARQUIVADO"}));}));
+ return router;
 }
