@@ -543,8 +543,10 @@ BEGIN
   IF OLD.incluido_em_versao IS NOT NULL THEN
     RAISE EXCEPTION 'linha ja emitida nao pode ser excluida';
   END IF;
-  IF TG_TABLE_NAME = 'rdo_equipes' AND OLD.obrigatorio = TRUE THEN
-    RAISE EXCEPTION 'integrante obrigatorio do emitente nao pode ser removido';
+  IF TG_TABLE_NAME = 'rdo_equipes' THEN
+    IF OLD.obrigatorio = TRUE THEN
+      RAISE EXCEPTION 'integrante obrigatorio do emitente nao pode ser removido';
+    END IF;
   END IF;
   RETURN OLD;
 END;

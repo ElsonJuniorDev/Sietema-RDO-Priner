@@ -15,6 +15,7 @@ import {
   validarAlteracaoTipo,
   validarDesarquivar,
   validarEmissao,
+  pendenciasProntidao,
   validarRevisao,
 } from "./rdoValidacoes.js";
 
@@ -94,5 +95,41 @@ describe("validarRdoArquivado", () => {
       (err) => err instanceof HttpError && err.status === 409
     );
     assert.throws(() => assertDesarquivar(rdo));
+  });
+});
+
+describe("pendenciasProntidao", () => {
+  const completo = {
+    status: "RASCUNHO", tipo: "ISOLAMENTO_TORRES",
+    dataServico: "2026-03-10", turno: "DIURNO", inicioServicoEm: "2026-03-10T07:00", fimServicoEm: "2026-03-10T17:00",
+    climaManha: "BOM", climaTarde: "BOM", areaId: "a", fiscalId: "f", pacoteId: "p", responsavelLiderId: "n3",
+    servicos: [{ numeroItem: 1, rec: "R", tag: "T", numeroPt: "PT", ptSolicitadaEm: "2026-03-10T06:00", ptLiberadaEm: "2026-03-10T06:30", ptEncerradaEm: "2026-03-10T07:00" }],
+    equipe: [{ nome: "Ana", entradaEm: "2026-03-10T07:00", saidaEm: "2026-03-10T17:00" }],
+    itens: [], vistos: [{ id: "v" }],
+  };
+
+  it("aceita RDO completo", () => assert.deepEqual(pendenciasProntidao(completo), []));
+
+  it("exige clima conforme o turno", () => {
+    assert.deepEqual(pendenciasProntidao({ ...completo, climaTarde: null }), ["Informe o clima da tarde."]);
+    assert.deepEqual(pendenciasProntidao({ ...completo, turno: "NOTURNO" }), ["Informe o clima da noite."]);
+  });
+
+  it("detecta horarios fora de ordem", () => {
+    assert.ok(pendenciasProntidao({ ...completo, fimServicoEm: "2026-03-10T06:00" }).some((p) => p.includes("posterior ao início")));
+    const servicos = [{ ...completo.servicos[0], ptLiberadaEm: "2026-03-10T05:00" }];
+    assert.ok(pendenciasProntidao({ ...completo, servicos }).some((p) => p.includes("liberação da PT")));
+    const equipe = [{ ...completo.equipe[0], saidaEm: "2026-03-10T07:00" }];
+    assert.ok(pendenciasProntidao({ ...completo, equipe }).some((p) => p.includes("saída deve ser posterior")));
+  });
+
+  it("usa flags de cadastro inativo apenas quando false", () => {
+    assert.deepEqual(pendenciasProntidao({ ...completo, areaAtiva: true }), []);
+    assert.deepEqual(pendenciasProntidao({ ...completo, areaAtiva: false }), ["A área selecionada está inativa."]);
+  });
+
+  it("valida etapas do item pelo tipo", () => {
+    const itens = [{ numeroItem: 1, cml: "C", situacao: "CONCLUIDO", tratamento: true }];
+    assert.ok(pendenciasProntidao({ ...completo, itens }).some((p) => p.includes("etapas de pintura")));
   });
 });

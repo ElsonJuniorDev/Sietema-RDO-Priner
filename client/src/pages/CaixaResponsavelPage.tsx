@@ -1,9 +1,9 @@
 import { CaixaResponsavel } from "../components/CaixaResponsavel";
-import type { Rdo, UsuarioAtual } from "../domain/rdo";
+import type { RdoResumo, UsuarioAtual } from "../domain/rdo";
 
 interface CaixaResponsavelPageProps {
   usuario: UsuarioAtual;
-  rdos: Rdo[];
+  rdos: RdoResumo[];
   onAbrir?: (rdoId: string) => void;
 }
 

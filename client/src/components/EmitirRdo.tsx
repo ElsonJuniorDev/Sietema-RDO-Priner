@@ -3,12 +3,14 @@ import type { Rdo } from "../domain/rdo";
 
 interface EmitirRdoProps {
   rdo: Pick<Rdo, "servicos" | "equipe" | "vistos" | "status">;
+  /** Pendencias calculadas pelo servidor (regra completa). Se ausente, usa a regra minima local. */
+  pendencias?: string[];
   onEmitir?: () => void;
 }
 
-export function EmitirRdo({ rdo, onEmitir }: EmitirRdoProps) {
-  const pendencias = pendenciasEmissao(rdo);
-  const habilitado = podeEmitir(rdo);
+export function EmitirRdo({ rdo, pendencias: doServidor, onEmitir }: EmitirRdoProps) {
+  const pendencias = doServidor ?? pendenciasEmissao(rdo);
+  const habilitado = podeEmitir(rdo) && pendencias.length === 0;
   const motivo = pendencias.join(" ");
 
   return (

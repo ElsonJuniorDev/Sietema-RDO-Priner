@@ -1,9 +1,9 @@
-import type { Rdo, UsuarioAtual } from "../domain/rdo";
+import type { RdoResumo, UsuarioAtual } from "../domain/rdo";
 import { filtrarCaixaN3, podeRevisar } from "../domain/rdoRegras";
 
 interface CaixaResponsavelProps {
   usuario: UsuarioAtual;
-  rdos: Rdo[];
+  rdos: RdoResumo[];
   onAbrir?: (rdoId: string) => void;
 }
 

@@ -67,3 +67,69 @@ input[readonly] { color: #6d8581; background: #f6faf8; }
 .panel > button:not(.button), .rdo-detail button:not(.button) { min-height: 40px; margin: 5px 8px 5px 0; padding: 0 14px; border: 1px solid #d7e4e1; border-radius: 10px; color: #0f413e; background: #fff; font-weight: 700; }
 .rdo-detail h1 { margin-top: 0; }
 .rdo-detail label { margin-top: 15px; }
+
+/* ---- cadastros e formulario do RDO ---- */
+.main-nav { display: flex; gap: 16px; font-size: 13px; }
+.panel.wide { max-width: 980px; }
+textarea { width: 100%; margin-top: 7px; padding: 12px 13px; resize: vertical; outline: none; border: 1px solid #d7e4e1; border-radius: 12px; color: #193735; background: #fff; font: inherit; font-size: 14px; text-transform: none; }
+textarea:focus { border-color: #7ab700; box-shadow: 0 0 0 3px rgba(151,215,0,.2); }
+.rdo-form form, .admin form { margin-top: 14px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 14px; }
+.form-grid .full, .form-grid > .message, .form-grid > .button { grid-column: 1 / -1; }
+.form-block { margin-top: 18px; }
+.linha-card { margin-top: 14px; padding: 16px; border: 1px solid #e3ede9; border-radius: 14px; background: #fbfdfc; }
+.linha-card.nova { background: #f5faee; border-style: dashed; }
+.linha-card > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.linha-card > header small { color: #748b87; font-size: 11px; }
+.linha-card .form-grid { margin-top: 10px; }
+.linha-card form { margin-top: 0; }
+fieldset { margin: 4px 0 12px; padding: 10px 14px; border: 1px solid #e3ede9; border-radius: 12px; }
+legend { padding: 0 6px; color: #4b6561; font-size: 11px; font-weight: 800; letter-spacing: .045em; text-transform: uppercase; }
+label.check { display: inline-flex; align-items: center; gap: 8px; margin: 0 16px 8px 0; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+label.check input { width: 18px; height: 18px; margin: 0; }
+.checks, .vinculo { display: flex; flex-wrap: wrap; }
+.acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.acoes.full { grid-column: 1 / -1; }
+button.secundario, button.perigo { min-height: 40px; padding: 0 14px; border: 1px solid #d7e4e1; border-radius: 10px; color: #0f413e; background: #fff; font-weight: 700; }
+button.perigo { color: #ad3d3d; border-color: #ecd4d4; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+.form-block .button.primary { width: auto; min-width: 200px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.tabs button { min-height: 40px; padding: 0 16px; border: 1px solid #d7e4e1; border-radius: 999px; color: #0f413e; background: #fff; font-weight: 700; }
+.tabs button.ativa { color: #fff; background: #0f413e; border-color: #0f413e; }
+.inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+.inline-form label { flex: 1 1 200px; margin-bottom: 0; }
+.inline-form input { margin-top: 7px; }
+.inline-form .button.primary { width: auto; }
+.cadastro-lista { margin: 14px 0 0; padding: 0; list-style: none; }
+.cadastro-lista li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 0; border-top: 1px solid #edf2f0; }
+.cadastro-lista .nome { flex: 1 1 220px; font-weight: 700; font-size: 14px; }
+.cadastro-lista .nome small { display: block; margin-top: 3px; color: #748b87; font-size: 11px; font-weight: 500; }
+.cadastro-lista .acoes { margin: 0; }
+.resumo h3 { margin: 22px 0 8px; color: #0f413e; font-size: 14px; }
+.resumo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 16px; margin: 14px 0 0; }
+.resumo-grid dt { color: #748b87; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .045em; }
+.resumo-grid dd { margin: 3px 0 0; font-size: 14px; }
+.tabela-rolagem { overflow-x: auto; }
+.resumo table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.resumo th, .resumo td { padding: 8px 10px; border-bottom: 1px solid #edf2f0; text-align: left; white-space: nowrap; }
+.resumo th { color: #748b87; font-size: 11px; text-transform: uppercase; }
+[data-testid="pendencias-emissao"] { margin: 12px 0; padding: 12px 16px; border-radius: 12px; color: #7a4a14; background: #fdf3e3; font-size: 13px; }
+[data-testid="pendencias-emissao"] ul { margin: 6px 0 0; padding-left: 18px; }
+@media (max-width: 760px) {
+  .dashboard header { flex-wrap: wrap; }
+  .main-nav { order: 3; width: 100%; }
+  .panel, .panel.wide { max-width: 100%; padding: 18px; }
+  .form-block .button.primary, .inline-form .button.primary { width: 100%; }
+  .acoes button { flex: 1 1 140px; }
+}
+
+.resumo-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 18px; }
+.resumo-card { max-width: none; padding: 20px; }
+.resumo-card h3, .panel.wide h3 { margin: 0 0 8px; color: #0f413e; font-size: 14px; }
+.resumo-card ul, .resumo-admin .panel ul { margin: 0; padding: 0; list-style: none; }
+.resumo-card li { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid #edf2f0; font-size: 13px; }
+.resumo-admin .panel.wide ul li { padding: 4px 0; font-size: 13px; }
+.panel.wide > h3 { margin-top: 26px; }
+.aviso-link { margin: 18px 0; padding: 16px; border: 1px solid #cfe5a7; border-radius: 14px; background: #f5faee; }
+.aviso-link input { width: 100%; margin-top: 8px; font-size: 12px; }
